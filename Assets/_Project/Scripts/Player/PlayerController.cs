@@ -1,23 +1,16 @@
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace TheLastExit
 {
-    // Basic first person controller: WASD movement, mouse look, idle/walk animation.
-    // The camera sits on the character's eyes and the head mesh is hidden so we don't see inside it.
     [RequireComponent(typeof(CharacterController))]
     public class PlayerController : MonoBehaviour
     {
-        private static readonly int SpeedParam = Animator.StringToHash("Speed");
-
         [Header("References")]
-        [SerializeField] private Transform _head;          // eye point, pitch rotates this
-        [SerializeField] private Animator _animator;
-        [SerializeField] private Transform _cameraTransform; // uses Camera.main if empty
+        [SerializeField] private Transform _head;
 
         [Header("Movement")]
-        [SerializeField] private float _walkSpeed = 1.8f;
-        [SerializeField] private float _acceleration = 10f;
+        [SerializeField] private float _walkSpeed = 2.5f;
+        [SerializeField] private float _acceleration = 12f;
         [SerializeField] private float _gravity = -20f;
 
         [Header("Look")]
@@ -25,71 +18,42 @@ namespace TheLastExit
         [SerializeField] private float _lookSmoothing = 25f;
         [SerializeField] private float _maxPitch = 80f;
 
-        [Header("Body")]
-        [SerializeField] private Vector3 _eyeOffset = new Vector3(0f, 0.1f, 0.12f);  // from the head bone
-        [SerializeField] private float _animationDamping = 0.1f;
-
+        private IInputProvider _input;
         private CharacterController _characterController;
-        private Transform _headBone;
         private Vector3 _velocity;
         private float _yaw, _pitch, _targetYaw, _targetPitch;
+        private bool _hasControl;
 
-        private InputAction _moveAction;
-        private InputAction _lookAction;
+        public Transform Head => _head;
+        public bool HasKey { get; set; }
+        public float CurrentSpeed { get; private set; }
+
+        public void Init(IInputProvider input)
+        {
+            _input = input;
+        }
 
         private void Awake()
         {
             _characterController = GetComponent<CharacterController>();
             _yaw = _targetYaw = transform.eulerAngles.y;
-
-            if (_cameraTransform == null && Camera.main != null)
-                _cameraTransform = Camera.main.transform;
-
-            if (_animator != null)
-                _headBone = _animator.GetBoneTransform(HumanBodyBones.Head);
-
-            _moveAction = new InputAction("Move");
-            _moveAction.AddCompositeBinding("2DVector")
-                .With("Up", "<Keyboard>/w")
-                .With("Down", "<Keyboard>/s")
-                .With("Left", "<Keyboard>/a")
-                .With("Right", "<Keyboard>/d");
-            _lookAction = new InputAction("Look", binding: "<Mouse>/delta");
-        }
-
-        private void OnEnable()
-        {
-            _moveAction.Enable();
-            _lookAction.Enable();
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
-        }
-
-        private void OnDisable()
-        {
-            _moveAction.Disable();
-            _lookAction.Disable();
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
         }
 
         private void Update()
         {
-            UpdateLook(_lookAction.ReadValue<Vector2>());
-            UpdateMovement(_moveAction.ReadValue<Vector2>());
+            if (_input == null)
+                return;
+
+            Vector2 move = _hasControl ? _input.Move : Vector2.zero;
+            Vector2 look = _hasControl ? _input.Look : Vector2.zero;
+
+            UpdateLook(look);
+            UpdateMovement(move);
         }
 
-        private void LateUpdate()
+        public void SetControl(bool hasControl)
         {
-            // animation has been applied by now - put the eyes on the animated head
-            if (_headBone != null)
-            {
-                _head.position = _headBone.position + transform.rotation * _eyeOffset;
-                _headBone.localScale = Vector3.one * 0.0001f;
-            }
-
-            if (_cameraTransform != null)
-                _cameraTransform.SetPositionAndRotation(_head.position, _head.rotation);
+            _hasControl = hasControl;
         }
 
         private void UpdateLook(Vector2 look)
@@ -116,8 +80,7 @@ namespace TheLastExit
             _velocity = new Vector3(horizontal.x, vertical, horizontal.z);
             _characterController.Move(_velocity * Time.deltaTime);
 
-            if (_animator != null)
-                _animator.SetFloat(SpeedParam, horizontal.magnitude, _animationDamping, Time.deltaTime);
+            CurrentSpeed = horizontal.magnitude;
         }
     }
 }
