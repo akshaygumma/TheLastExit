@@ -11,12 +11,20 @@ namespace TheLastExit
         [SerializeField] private Vector3 _eyeOffset = new Vector3(0f, 0.1f, 0.12f);
 
         private Transform _headBone;
+        private Renderer[] _renderers;
         private bool _followHead;
         private float _followAmount;
 
         private void Awake()
         {
             _headBone = _animator.GetBoneTransform(HumanBodyBones.Head);
+            _renderers = _animator.GetComponentsInChildren<Renderer>();
+        }
+
+        public void SetVisible(bool visible)
+        {
+            foreach (var bodyRenderer in _renderers)
+                bodyRenderer.enabled = visible;
         }
 
         private void Update()

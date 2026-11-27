@@ -16,6 +16,7 @@ namespace TheLastExit
         [Header("Systems")]
         [SerializeField] private InputHandler _input;
         [SerializeField] private PlayerController _player;
+        [SerializeField] private PlayerBody _playerBody;
         [SerializeField] private CameraController _camera;
         [SerializeField] private InteractionHandler _interaction;
         [SerializeField] private UIController _ui;
@@ -94,6 +95,7 @@ namespace TheLastExit
         private IEnumerator EnterPuzzleRoutine()
         {
             SetState(GameState.Cinematic);
+            _playerBody.SetVisible(false);
             yield return _camera.FocusOn(_puzzle.CameraPoint, _cameraMoveTime);
             SetState(GameState.Puzzle);
             _puzzle.Begin();
@@ -104,6 +106,7 @@ namespace TheLastExit
             _puzzle.End();
             SetState(GameState.Cinematic);
             yield return _camera.ReturnToPlayer(_cameraMoveTime);
+            _playerBody.SetVisible(true);
             SetState(GameState.Gameplay);
         }
 
@@ -113,9 +116,10 @@ namespace TheLastExit
             SetState(GameState.Cinematic);
 
             yield return _camera.FocusOn(_keyCabinet.FocusPoint, _cameraMoveTime);
-            _keyCabinet.Open();
+            yield return _keyCabinet.Open();
             yield return new WaitForSeconds(_cabinetHoldTime);
             yield return _camera.ReturnToPlayer(_cameraMoveTime);
+            _playerBody.SetVisible(true);
 
             SetState(GameState.Gameplay);
         }

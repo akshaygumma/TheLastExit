@@ -503,6 +503,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheLastExit::TheLastExit.PuzzleButton
   _cap: {fileID: 1587766747}
   _pressDepth: 0.01
+  _indicator: {fileID: 422877921}
+  _light: {fileID: 486979745}
 --- !u!1 &141232271
 GameObject:
   m_ObjectHideFlags: 0
@@ -582,6 +584,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheLastExit::TheLastExit.PuzzleButton
   _cap: {fileID: 415881184}
   _pressDepth: 0.01
+  _indicator: {fileID: 536972882}
+  _light: {fileID: 1909725969}
 --- !u!1 &167269758
 GameObject:
   m_ObjectHideFlags: 0
@@ -1010,10 +1014,6 @@ MonoBehaviour:
   - {fileID: 134358784}
   - {fileID: 161831066}
   - {fileID: 1684664567}
-  _lights:
-  - {fileID: 1909725969}
-  - {fileID: 486979745}
-  - {fileID: 861629054}
   _clickDistance: 3
   _solvedDelay: 0.6
 --- !u!1 &268165098
@@ -2476,6 +2476,8 @@ MonoBehaviour:
   _startOpen: 1
   _hinge: {fileID: 1308799220}
   _openAngle: 100
+  _key: {fileID: 1261772241}
+  _keyInserted: {fileID: 1377429407}
 --- !u!1 &604089012
 GameObject:
   m_ObjectHideFlags: 0
@@ -3510,6 +3512,8 @@ MonoBehaviour:
   _startOpen: 0
   _hinge: {fileID: 197217081}
   _openAngle: -100
+  _key: {fileID: 302620487}
+  _keyInserted: {fileID: 2051971186}
 --- !u!1 &816884512
 GameObject:
   m_ObjectHideFlags: 0
@@ -5597,6 +5601,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheLastExit::TheLastExit.GameController
   _input: {fileID: 1395175691}
   _player: {fileID: 6051991105467977368}
+  _playerBody: {fileID: 2051900014}
   _camera: {fileID: 1730072295}
   _interaction: {fileID: 6051991105467977367}
   _ui: {fileID: 1789122684}
@@ -5881,6 +5886,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: TheLastExit::TheLastExit.PuzzleButton
   _cap: {fileID: 892639552}
   _pressDepth: 0.01
+  _indicator: {fileID: 268165100}
+  _light: {fileID: 861629054}
 --- !u!1 &1707855165
 GameObject:
   m_ObjectHideFlags: 0
