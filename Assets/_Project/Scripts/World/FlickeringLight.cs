@@ -14,9 +14,11 @@ namespace TheLastExit
         [SerializeField] private float _blackoutsPerSecond = 0.3f;
         [SerializeField] private Vector2 _blackoutLength = new Vector2(0.05f, 0.25f);
         [SerializeField] private Renderer _bulb;
+        [SerializeField] private AudioSource _sound;
 
         private Light _light;
         private float _baseIntensity;
+        private float _soundVolume;
         private Color _baseEmission;
         private MaterialPropertyBlock _bulbBlock;
         private float _noiseOffset;
@@ -28,13 +30,18 @@ namespace TheLastExit
             _light = GetComponent<Light>();
             _baseIntensity = _light.intensity;
             _noiseOffset = Random.value * 100f;
-            _flickering = _flickerOnStart;
+
+            if (_sound != null)
+                _soundVolume = _sound.volume;
 
             if (_bulb != null)
             {
                 _baseEmission = _bulb.sharedMaterial.GetColor(EmissionColor);
                 _bulbBlock = new MaterialPropertyBlock();
             }
+
+            if (_flickerOnStart)
+                SetFlickering(true);
         }
 
         private void Update()
@@ -59,13 +66,38 @@ namespace TheLastExit
         public void SetFlickering(bool flickering)
         {
             _flickering = flickering;
-            if (!flickering)
-                SetBrightness(1f);
+
+            if (flickering)
+            {
+                PlaySound();
+                return;
+            }
+
+            StopSound();
+            SetBrightness(1f);
+        }
+
+        private void PlaySound()
+        {
+            if (_sound == null || _sound.isPlaying)
+                return;
+
+            _sound.Play();
+            _sound.time = Random.Range(0f, _sound.clip.length - 0.5f);
+        }
+
+        private void StopSound()
+        {
+            if (_sound != null)
+                _sound.Stop();
         }
 
         private void SetBrightness(float brightness)
         {
             _light.intensity = _baseIntensity * brightness;
+
+            if (_sound != null)
+                _sound.volume = _soundVolume * Mathf.Clamp01(brightness);
 
             if (_bulb == null)
                 return;

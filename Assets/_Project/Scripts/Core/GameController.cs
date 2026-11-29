@@ -7,7 +7,8 @@ namespace TheLastExit
     {
         Cinematic,
         Gameplay,
-        Puzzle
+        Puzzle,
+        Dialogue
     }
 
     [DefaultExecutionOrder(-100)]
@@ -25,15 +26,19 @@ namespace TheLastExit
         [Header("Level")]
         [SerializeField] private PuzzleHandler _puzzle;
         [SerializeField] private KeyCabinet _keyCabinet;
+        [SerializeField] private DoorController[] _doors;
+        [SerializeField] private NPCController _npc;
 
         [Header("Settings")]
         [SerializeField] private bool _playIntro = true;
         [SerializeField] private float _cameraMoveTime = 0.8f;
-        [SerializeField] private float _cabinetHoldTime = 0.5f;
+        [SerializeField] private float _closeUpHoldTime = 0.5f;
 
         private void Awake()
         {
             _player.Init(_input);
+            _camera.Init(_input);
+            _cinematics.Init(_input);
             _interaction.Init(_input, _player);
             _puzzle.Init(_input, _camera.Camera);
         }
@@ -44,6 +49,13 @@ namespace TheLastExit
             _puzzle.EnterRequested += OnPuzzleEnterRequested;
             _puzzle.ExitRequested += OnPuzzleExitRequested;
             _puzzle.Solved += OnPuzzleSolved;
+            _npc.TalkRequested += OnTalkRequested;
+
+            foreach (var door in _doors)
+            {
+                door.UnlockRequested += OnUnlockRequested;
+                door.UseRequested += OnDoorUseRequested;
+            }
         }
 
         private void OnDisable()
@@ -52,17 +64,29 @@ namespace TheLastExit
             _puzzle.EnterRequested -= OnPuzzleEnterRequested;
             _puzzle.ExitRequested -= OnPuzzleExitRequested;
             _puzzle.Solved -= OnPuzzleSolved;
+            _npc.TalkRequested -= OnTalkRequested;
+
+            foreach (var door in _doors)
+            {
+                door.UnlockRequested -= OnUnlockRequested;
+                door.UseRequested -= OnDoorUseRequested;
+            }
         }
 
         private void Start()
         {
             if (_playIntro)
+            {
                 StartCoroutine(IntroRoutine());
+            }
             else
+            {
+                _npc.SitDown();
                 SetState(GameState.Gameplay);
+            }
         }
 
-        public void SetState(GameState state)
+        private void SetState(GameState state)
         {
             bool gameplay = state == GameState.Gameplay;
             _player.SetControl(gameplay);
@@ -90,7 +114,28 @@ namespace TheLastExit
 
         private void OnPuzzleEnterRequested() => StartCoroutine(EnterPuzzleRoutine());
         private void OnPuzzleExitRequested() => StartCoroutine(ExitPuzzleRoutine());
-        private void OnPuzzleSolved() => StartCoroutine(PuzzleSolvedRoutine());
+        private void OnTalkRequested(NPCController npc) => StartCoroutine(DialogueRoutine(npc));
+
+        private void OnPuzzleSolved()
+        {
+            _puzzle.End();
+            StartCoroutine(CloseUpRoutine(_keyCabinet.FocusPoint, _keyCabinet.Open()));
+        }
+
+        private void OnUnlockRequested(DoorController door)
+        {
+            StartCoroutine(CloseUpRoutine(door.LockFocusPoint, door.Unlock()));
+        }
+
+        private void OnDoorUseRequested(DoorController door) => StartCoroutine(UseDoorRoutine(door));
+
+        private IEnumerator UseDoorRoutine(DoorController door)
+        {
+            SetState(GameState.Cinematic);
+            yield return _playerBody.ReachOut();
+            door.Toggle();
+            SetState(GameState.Gameplay);
+        }
 
         private IEnumerator EnterPuzzleRoutine()
         {
@@ -110,17 +155,29 @@ namespace TheLastExit
             SetState(GameState.Gameplay);
         }
 
-        private IEnumerator PuzzleSolvedRoutine()
+        private IEnumerator CloseUpRoutine(Transform focusPoint, IEnumerator action)
         {
-            _puzzle.End();
             SetState(GameState.Cinematic);
+            _playerBody.SetVisible(false);
 
-            yield return _camera.FocusOn(_keyCabinet.FocusPoint, _cameraMoveTime);
-            yield return _keyCabinet.Open();
-            yield return new WaitForSeconds(_cabinetHoldTime);
+            yield return _camera.FocusOn(focusPoint, _cameraMoveTime);
+            yield return action;
+            yield return new WaitForSeconds(_closeUpHoldTime);
             yield return _camera.ReturnToPlayer(_cameraMoveTime);
-            _playerBody.SetVisible(true);
 
+            _playerBody.SetVisible(true);
+            SetState(GameState.Gameplay);
+        }
+
+        private IEnumerator DialogueRoutine(NPCController npc)
+        {
+            SetState(GameState.Dialogue);
+            _camera.LookAt(npc.Head);
+
+            yield return _cinematics.PlayDialogue(npc);
+
+            _player.LookAt(_camera.transform.forward);
+            _camera.StopLookAt();
             SetState(GameState.Gameplay);
         }
     }

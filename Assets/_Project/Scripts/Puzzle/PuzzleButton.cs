@@ -8,6 +8,7 @@ namespace TheLastExit
         private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
 
         [SerializeField] private Transform _cap;
+        [SerializeField] private string _pressAnimation;
         [SerializeField] private float _pressDepth = 0.012f;
         [SerializeField] private Color _hoverColor = new Color(1f, 0.45f, 0.4f);
 
@@ -22,6 +23,7 @@ namespace TheLastExit
         private MaterialPropertyBlock _block;
 
         public bool IsPressed { get; private set; }
+        public string PressAnimation => _pressAnimation;
 
         private void Awake()
         {

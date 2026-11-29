@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 namespace TheLastExit
@@ -10,15 +11,24 @@ namespace TheLastExit
         [SerializeField] private Transform _eye;
         [SerializeField] private Vector3 _eyeOffset = new Vector3(0f, 0.1f, 0.12f);
 
+        [Header("Hand")]
+        [SerializeField] private float _reachLength = 1.3f;
+        [SerializeField] private float _reachTouchTime = 0.45f;
+        [SerializeField] private float _handBlendTime = 0.15f;
+
         private Transform _headBone;
         private Renderer[] _renderers;
         private bool _followHead;
         private float _followAmount;
+        private int _handLayer;
+        private float _handWeight;
+        private float _reachTimer;
 
         private void Awake()
         {
             _headBone = _animator.GetBoneTransform(HumanBodyBones.Head);
             _renderers = _animator.GetComponentsInChildren<Renderer>();
+            _handLayer = _animator.GetLayerIndex("Hand");
         }
 
         public void SetVisible(bool visible)
@@ -27,9 +37,26 @@ namespace TheLastExit
                 bodyRenderer.enabled = visible;
         }
 
+        public IEnumerator ReachOut()
+        {
+            _reachTimer = _reachLength;
+            _animator.Play("ReachOut", _handLayer, 0f);
+            yield return new WaitForSeconds(_reachTouchTime);
+        }
+
         private void Update()
         {
             _animator.SetFloat("Speed", _player.CurrentSpeed, 0.1f, Time.deltaTime);
+            UpdateHandLayer();
+        }
+
+        private void UpdateHandLayer()
+        {
+            _reachTimer -= Time.deltaTime;
+            bool reaching = _reachTimer > 0f;
+
+            _handWeight = Mathf.MoveTowards(_handWeight, reaching ? 1f : 0f, Time.deltaTime / _handBlendTime);
+            _animator.SetLayerWeight(_handLayer, _handWeight);
         }
 
         private void LateUpdate()

@@ -8,6 +8,7 @@ namespace TheLastExit
     {
         [SerializeField] private Transform _cameraPoint;
         [SerializeField] private PuzzleButton[] _buttons;
+        [SerializeField] private PanelHand _hand;
         [SerializeField] private float _clickDistance = 3f;
         [SerializeField] private float _solvedDelay = 0.6f;
 
@@ -15,6 +16,7 @@ namespace TheLastExit
         private Camera _camera;
         private PuzzleButton _hovered;
         private bool _isActive;
+        private bool _isBusy;
         private bool _isSolved;
 
         public Transform CameraPoint => _cameraPoint;
@@ -36,17 +38,22 @@ namespace TheLastExit
             EnterRequested?.Invoke();
         }
 
-        public void Begin() => _isActive = true;
+        public void Begin()
+        {
+            _isActive = true;
+            _hand.gameObject.SetActive(true);
+        }
 
         public void End()
         {
             _isActive = false;
             SetHovered(null);
+            _hand.gameObject.SetActive(false);
         }
 
         private void Update()
         {
-            if (!_isActive)
+            if (!_isActive || _isBusy)
                 return;
 
             SetHovered(ButtonUnderMouse());
@@ -54,7 +61,7 @@ namespace TheLastExit
             if (_input.CancelPressed)
                 ExitRequested?.Invoke();
             else if (_input.ClickPressed && _hovered != null)
-                PressButton(_hovered);
+                StartCoroutine(PressRoutine(_hovered));
         }
 
         private PuzzleButton ButtonUnderMouse()
@@ -81,21 +88,22 @@ namespace TheLastExit
                 _hovered.SetHighlighted(true);
         }
 
-        private void PressButton(PuzzleButton button)
+        private IEnumerator PressRoutine(PuzzleButton button)
         {
+            _isBusy = true;
             SetHovered(null);
-            button.Press();
+
+            yield return _hand.Press(button.PressAnimation, button.Press);
+
+            _isBusy = false;
 
             if (AllPressed())
-                StartCoroutine(SolveRoutine());
-        }
-
-        private IEnumerator SolveRoutine()
-        {
-            _isSolved = true;
-            _isActive = false;
-            yield return new WaitForSeconds(_solvedDelay);
-            Solved?.Invoke();
+            {
+                _isSolved = true;
+                _isActive = false;
+                yield return new WaitForSeconds(_solvedDelay);
+                Solved?.Invoke();
+            }
         }
 
         private bool AllPressed()

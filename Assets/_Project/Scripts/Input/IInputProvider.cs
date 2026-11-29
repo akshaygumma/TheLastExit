@@ -10,5 +10,6 @@ namespace TheLastExit
         bool InteractPressed { get; }
         bool ClickPressed { get; }
         bool CancelPressed { get; }
+        bool SkipPressed { get; }
     }
 }

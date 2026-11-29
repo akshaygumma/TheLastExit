@@ -10,11 +10,14 @@ namespace TheLastExit
         [SerializeField] private float _openTime = 0.9f;
         [SerializeField] private Transform _focusPoint;
         [SerializeField] private KeyPickup _key;
+        [SerializeField] private Light _keyLight;
 
         public Transform FocusPoint => _focusPoint;
 
         public IEnumerator Open()
         {
+            _keyLight.enabled = true;
+
             for (float time = 0f; time < _openTime; time += Time.deltaTime)
             {
                 float angle = _openAngle * BackOut(time / _openTime);

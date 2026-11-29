@@ -3,13 +3,13 @@ using UnityEngine;
 namespace TheLastExit
 {
     [RequireComponent(typeof(CharacterController))]
-    public class PlayerController : MonoBehaviour
+    public class PlayerController : MonoBehaviour, IWalker
     {
         [Header("References")]
         [SerializeField] private Transform _head;
 
         [Header("Movement")]
-        [SerializeField] private float _walkSpeed = 2.5f;
+        [SerializeField] private float _walkSpeed = 1.8f;
         [SerializeField] private float _acceleration = 12f;
         [SerializeField] private float _gravity = -20f;
 
@@ -54,6 +54,13 @@ namespace TheLastExit
         public void SetControl(bool hasControl)
         {
             _hasControl = hasControl;
+        }
+
+        public void LookAt(Vector3 direction)
+        {
+            direction.Normalize();
+            _yaw = _targetYaw = Mathf.Atan2(direction.x, direction.z) * Mathf.Rad2Deg;
+            _pitch = _targetPitch = Mathf.Clamp(-Mathf.Asin(direction.y) * Mathf.Rad2Deg, -_maxPitch, _maxPitch);
         }
 
         private void UpdateLook(Vector2 look)
